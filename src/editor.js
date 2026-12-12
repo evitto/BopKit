@@ -11,17 +11,30 @@ const blank = () => ({
   chart: { bpm: 120, offset: 0, notes: [] },
   hooks: '',
 });
-let G; try { G = JSON.parse(localStorage.getItem('bopkit.editor')); } catch {}
+const PK = 'bopkit.projects';
+const store = () => { try { return JSON.parse(localStorage.getItem(PK)) || {}; } catch { return {}; } };
+let cur = localStorage.getItem('bopkit.current'), G = (cur && store()[cur]?.G) || null, H = [], hi = -1;
 G = G || blank();
-let audio = null, tab = 'game', snap = 2, topBeat = -1, playing = false, tp = 0, t0 = 0, lastTick = -1, drag = null, cv, au, actx;
-const save = () => { try { localStorage.setItem('bopkit.editor', JSON.stringify(G)); } catch {} };
+function persist() {
+  if (!cur) return;
+  const p = store(); p[cur] = { G, updated: Date.now() };
+  try { localStorage.setItem(PK, JSON.stringify(p)); localStorage.setItem('bopkit.current', cur); } catch {}
+}
+function commit() {
+  const j = JSON.stringify(G);
+  if (H[hi] === j) return;
+  H = H.slice(0, hi + 1); H.push(j); if (H.length > 60) H.shift(); hi = H.length - 1;
+}
+const jump = d => { const k = hi + d; if (k < 0 || k >= H.length) return; hi = k; G = JSON.parse(H[hi]); persist(); render(); };
+let audio = null, tab = 'chart', snap = 2, topBeat = -1, playing = false, tp = 0, t0 = 0, lastTick = -1, drag = null, cv, au, actx;
+const save = () => { commit(); persist(); };
 const setP = (o, path, v) => { const k = path.split('.'); const last = k.pop(); k.forEach(x => (o = o[x])); o[last] = v; };
 
 // ---------- tabs ----------
 const gameTab = () => {
   const d = G.def, r = d.rules, t = d.theme;
   return `<div class="form">
-    <label>Name<input data-p="name" value="${d.name}"></label>
+    <label>Mode<input value="${d.mode}" disabled></label>
     <label>Scroll<select data-p="scroll"><option>down</option><option>up</option></select></label>
     <label>Speed<input type="number" step="0.1" data-p="speed" value="${d.speed}"></label>
     <label>Lives (0 = endless)<input type="number" data-p="rules.lives" value="${r.lives}"></label>
@@ -30,7 +43,7 @@ const gameTab = () => {
     <label>Text<input type="color" data-p="theme.fg" value="${hex6(t.fg)}"></label>
   </div>
   <table><tr><th>Lane key</th><th>Color</th><th></th></tr>${d.lanes.map((l, i) =>
-    `<tr><td><input size="3" maxlength="1" data-l="${i}.key" value="${l.key}"></td><td><input type="color" data-l="${i}.color" value="${hex6(l.color)}"></td><td><button data-a="delL" data-i="${i}">Remove</button></td></tr>`).join('')}
+    `<tr><td><input size="9" data-l="${i}.key" value="${l.key}"></td><td><input type="color" data-l="${i}.color" value="${hex6(l.color)}"></td><td><button data-a="delL" data-i="${i}">Remove</button></td></tr>`).join('')}
   </table><button data-a="addL">Add lane</button>
   <p class="dim">Judgments: the last one is the miss window.</p>
   <table><tr><th>Name</th><th>Window ms</th><th>Score</th><th></th></tr>${d.judgments.map((j, i) =>
@@ -48,16 +61,21 @@ const chartTab = () => `<div class="chart"><div class="bar">
 const codeTab = () => `<p class="dim">Optional hooks.js: onHit(note, judgment, state), onMiss(note, state), onBeat(beat, state)</p>
   <textarea id="code" spellcheck="false" placeholder="export default {\n  onHit(note, judgment, state) {},\n};">${G.hooks.replace(/</g, '&lt;')}</textarea>`;
 
+const assetsHtml = () => `<p class="dim">Beatmaps</p><button data-v="chart">chart.json (${G.chart.notes.length})</button>
+  <p class="dim">Audio</p><button id="aud2">${audio ? audio.name : 'Import audio'}</button>
+  <p class="dim">Scripts</p><button data-v="code">hooks.js</button>`;
 function render() {
   stop();
-  $('#main').innerHTML = { game: gameTab, chart: chartTab, code: codeTab }[tab]();
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.t === tab));
-  if (tab === 'game') $('[data-p=scroll]').value = G.def.scroll;
+  $('#main').innerHTML = tab === 'code' ? codeTab() : chartTab();
+  $('#insp').innerHTML = '<p class="dim">Properties</p>' + gameTab();
+  $('#assets').innerHTML = assetsHtml();
+  $('#pname').value = G.def.name;
+  $('[data-p=scroll]').value = G.def.scroll;
+  $('#aud2').onclick = () => $('#file').click();
   if (tab === 'chart') initChart();
 }
-document.querySelectorAll('nav button').forEach(b => (b.onclick = () => { tab = b.dataset.t; render(); }));
 
-$('#main').addEventListener('input', e => {
+document.addEventListener('input', e => {
   const t = e.target, v = t.type === 'checkbox' ? t.checked : t.type === 'number' ? Number(t.value) : t.value;
   if (t.dataset.p) setP(G.def, t.dataset.p, v);
   else if (t.dataset.l) { const [i, k] = t.dataset.l.split('.'); G.def.lanes[i][k] = v; }
@@ -67,7 +85,8 @@ $('#main').addEventListener('input', e => {
   else if (t.id === 'snap') snap = Number(t.value);
   save();
 });
-$('#main').addEventListener('click', e => {
+document.addEventListener('click', e => {
+  if (e.target.dataset.v) { tab = e.target.dataset.v; render(); return; }
   const a = e.target.dataset.a, i = Number(e.target.dataset.i), d = G.def;
   if (!a) return;
   if (a === 'addL') d.lanes.push({ key: '?', color: '#ffffff' });
@@ -153,7 +172,7 @@ function draw() {
   x.globalAlpha = 1;
   requestAnimationFrame(draw);
 }
-addEventListener('keydown', e => { if (e.code === 'Space' && tab === 'chart' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !$('#tf')) { e.preventDefault(); toggle(); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && tab === 'chart' && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName) && !$('#tf') && !$('#start')) { e.preventDefault(); toggle(); } });
 
 // ---------- files ----------
 $('#file').onchange = async e => {
@@ -171,14 +190,6 @@ $('#file').onchange = async e => {
   e.target.value = ''; save(); render();
 };
 $('#imp').onclick = () => { alert('Select game.json, chart.json, hooks.js and the audio file together.'); $('#file').click(); };
-$('#new').onclick = () => { if (confirm('Start a new game? Unexported work is lost.')) { G = blank(); audio = null; save(); render(); } };
-$('#demo').onclick = async () => {
-  try {
-    G.def = await (await fetch('games/demo/game.json')).json();
-    G.chart = await (await fetch('games/demo/chart.json')).json();
-    G.hooks = ''; save(); render();
-  } catch { alert('Could not load games/demo'); }
-};
 $('#exp').onclick = () => {
   const slug = (G.def.name || 'game').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'game', enc = new TextEncoder(), dir = `games/${slug}/`;
   const ext = audio ? (audio.name.split('.').pop() || 'mp3') : '', chart = { ...G.chart };
@@ -192,13 +203,62 @@ $('#exp').onclick = () => {
   const a = document.createElement('a');
   a.href = URL.createObjectURL(zip(files)); a.download = slug + '.zip'; a.click();
 };
-$('#test').onclick = () => {
+function playDraft(g, buf) {
   if ($('#tf')) return;
   stop();
-  window.__bopkit = { def: G.def, chart: { ...G.chart, audio: undefined }, hooks: G.hooks, audio: audio?.buf };
+  window.__bopkit = { def: g.def, chart: { ...g.chart, audio: undefined }, hooks: g.hooks, audio: buf };
   const f = document.createElement('iframe'), b = document.createElement('button');
   f.id = 'tf'; f.src = 'index.html?draft=1'; b.id = 'x'; b.textContent = 'Close';
   b.onclick = () => { f.remove(); b.remove(); };
   document.body.append(f, b);
+}
+$('#test').onclick = () => playDraft(G, audio?.buf);
+$('#save').onclick = e => { persist(); e.target.textContent = 'Saved'; setTimeout(() => (e.target.textContent = 'Save'), 800); };
+$('#undo').onclick = () => jump(-1);
+$('#redo').onclick = () => jump(1);
+$('#pname').oninput = e => { G.def.name = e.target.value; save(); };
+$('#proj').onclick = () => showStart();
+
+// ---------- templates & projects ----------
+const gen = (n, bpm, seed, dens = 0.5, holds = true) => {
+  let s = seed; const r = () => (s = (s * 1664525 + 1013904223) >>> 0) / 2 ** 32, N = [];
+  for (let b = 4; b < 36; b += 0.5) if (r() < dens) { const l = Math.floor(r() * n); if (holds && r() < 0.12) { N.push([b, l, 1.5]); b += 1.5; } else N.push([b, l]); }
+  return { bpm, offset: 0, notes: N };
 };
+const lanesOf = (keys, cols) => keys.map((key, i) => ({ key, color: cols[i % cols.length] }));
+const RGB = ['#ee6666', '#66ee66', '#6666ee', '#eeee66'];
+const tdef = o => ({ ...structuredClone(blank().def), ...o });
+const TPL = [
+  { id: 'blank', name: 'Empty project', desc: 'Four lanes, no notes. Build it your way.', mech: 'Lanes', diff: 'Any', def: tdef({}), chart: blank().chart },
+  { id: 'lanes', name: 'Lane-based', desc: 'Notes fall down four lanes.', mech: 'Tap, hold', diff: 'Easy', def: tdef({}), chart: gen(4, 120, 7) },
+  { id: 'piano', name: 'Piano / key-based', desc: 'Seven keys, busier charts.', mech: 'Tap, hold, 7 keys', diff: 'Medium', def: tdef({ lanes: lanesOf([...'ASDFJKL'], ['#eeeeee', '#66aaee']) }), chart: gen(7, 130, 3, 0.6) },
+  { id: 'dance', name: 'Dance-based', desc: 'Step on the arrow keys.', mech: 'Tap, hold, arrows', diff: 'Easy', def: tdef({ lanes: ['ArrowLeft', 'ArrowDown', 'ArrowUp', 'ArrowRight'].map((key, i) => ({ key, label: '←↓↑→'[i], color: RGB[i] })) }), chart: gen(4, 110, 11, 0.45) },
+  { id: 'single', name: 'Single-button', desc: 'One button. Press as rings close in.', mech: 'Tap, one input', diff: 'Easy', def: tdef({ mode: 'single', lanes: [{ key: ' ', label: 'Space', color: '#66ccee' }] }), chart: gen(1, 100, 5, 0.4, false) },
+];
+const SOON = ['Drum-based', 'Circular / radial', 'Highway', 'Scanning line', 'Cursor-based', 'Flick / gesture', 'Spatial / 3D', 'Rhythm minigame'];
+const open = id => { cur = id; G = store()[id].G; audio = null; H = []; hi = -1; commit(); localStorage.setItem('bopkit.current', cur); render(); };
+function showStart() {
+  $('#start')?.remove();
+  const el = document.createElement('div'), ps = Object.entries(store()).sort((a, b) => b[1].updated - a[1].updated);
+  el.id = 'start';
+  el.innerHTML = `<h2>New project</h2><div class="cards">${TPL.map(t => `<div class="card"><b>${t.name}</b><span>${t.desc}</span><span class="dim">${t.mech}. ${t.diff}.</span><div class="bar"><button data-n="${t.id}">Create project</button><button data-pv="${t.id}">Preview</button></div></div>`).join('')}${SOON.map(n => `<div class="card soon"><b>${n}</b><span>Coming soon</span></div>`).join('')}</div>
+    ${ps.length ? `<h2>Projects</h2><table>${ps.map(([id, p]) => `<tr><td>${p.G.def.name}</td><td><button data-o="${id}">Open</button></td><td><button data-d="${id}">Delete</button></td></tr>`).join('')}</table>` : ''}
+    ${cur ? '<p><button data-x="1">Close</button></p>' : ''}`;
+  el.onclick = e => {
+    const d = e.target.dataset, t = TPL.find(t => t.id === (d.n || d.pv));
+    if (d.pv) playDraft({ def: t.def, chart: t.chart, hooks: '' }, null);
+    else if (d.n) {
+      cur = 'p' + Date.now(); G = { def: structuredClone(t.def), chart: structuredClone(t.chart), hooks: '' };
+      G.def.name = t.id === 'blank' ? 'Untitled' : t.name; audio = null; H = []; hi = -1; save(); el.remove(); render();
+    } else if (d.o) { open(d.o); el.remove(); }
+    else if (d.d && confirm('Delete this project?')) {
+      const p = store(); delete p[d.d]; localStorage.setItem(PK, JSON.stringify(p));
+      if (cur === d.d) { cur = null; localStorage.removeItem('bopkit.current'); }
+      showStart();
+    } else if (d.x) el.remove();
+  };
+  document.body.append(el);
+}
+commit();
 render();
+if (!cur) showStart();

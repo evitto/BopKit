@@ -93,5 +93,5 @@ function startIfIdle() {
 addEventListener('keydown', e => (e.key === 'Escape' ? togglePause() : startIfIdle()));
 addEventListener('pointerdown', startIfIdle);
 
-show(`<h1>${def.name || name}</h1><p>${def.lanes.map(l => String(l.key).toUpperCase()).join(' ')}, or tap the lanes</p><p>Tap or press a key to start</p>`);
+show(`<h1>${def.name || name}</h1><p>${def.lanes.map(l => l.label || String(l.key).toUpperCase()).join(' ')}, or tap the lanes</p><p>Tap or press a key to start</p>`);
 renderer.draw({ notes: [], now: 0, state: { score: 0, combo: 0, lives: def.rules?.lives || 0 }, pressed: input.pressed });

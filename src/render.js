@@ -41,7 +41,7 @@ export class LaneRenderer {
     x.globalAlpha = 0.12; x.fillRect(left + this.n * laneW, 0, 1, h);
     x.globalAlpha = 0.6; x.fillRect(left, hitY - 1, this.n * laneW, 2);
     x.globalAlpha = 0.5; x.fillStyle = t.fg; x.font = '14px system-ui'; x.textAlign = 'center';
-    for (let i = 0; i < this.n; i++) x.fillText(String(lane[i].key).toUpperCase(), left + (i + 0.5) * laneW, hitY - dir * 26);
+    for (let i = 0; i < this.n; i++) x.fillText(lane[i].label || String(lane[i].key).toUpperCase(), left + (i + 0.5) * laneW, hitY - dir * 26);
 
     const pad = 6;
     for (const n of notes) {
@@ -58,6 +58,10 @@ export class LaneRenderer {
       x.fillRect(lx, y0 - 7, nw, 14);
     }
 
+    this.hud(now, state);
+  }
+  hud(now, state) {
+    const { x, w, h, t } = this;
     x.globalAlpha = 1; x.fillStyle = t.fg;
     x.font = '600 20px system-ui'; x.textAlign = 'left'; x.fillText(String(state.score), 16, 32);
     if (state.lives > 0 || this.cfg.rules?.lives) { x.textAlign = 'right'; x.fillText('♥ ' + Math.max(0, state.lives), w - 16, 32); }
@@ -73,4 +77,25 @@ export class LaneRenderer {
   }
 }
 
-export const modes = { lanes: LaneRenderer };
+// One button: rings shrink onto a target circle.
+export class SingleRenderer extends LaneRenderer {
+  laneAt() { return 0; }
+  draw({ notes, now, state, pressed }) {
+    const { x, w, h, t } = this, cx = w / 2, cy = h / 2, R = Math.min(w, h) * 0.12, l = this.cfg.lanes[0];
+    x.globalAlpha = 1; x.fillStyle = t.bg; x.fillRect(0, 0, w, h);
+    x.strokeStyle = l.color || t.fg; x.lineWidth = 3;
+    x.globalAlpha = pressed[0] ? 1 : 0.6; x.beginPath(); x.arc(cx, cy, R, 0, 7); x.stroke();
+    if (pressed[0]) { x.globalAlpha = 0.2; x.fillStyle = l.color || t.fg; x.fill(); }
+    const span = 1.4 / (this.cfg.speed || 1);
+    for (const n of notes) {
+      const d = n.time - now;
+      if (d > span) break;
+      if (n.done || d < -0.2) continue;
+      x.globalAlpha = 1; x.beginPath(); x.arc(cx, cy, R + Math.max(0, d) * h * 0.4 * (this.cfg.speed || 1), 0, 7); x.stroke();
+    }
+    x.globalAlpha = 0.5; x.fillStyle = t.fg; x.font = '14px system-ui'; x.textAlign = 'center';
+    x.fillText(l.label || String(l.key).toUpperCase(), cx, cy + R + 28);
+    this.hud(now, state);
+  }
+}
+export const modes = { lanes: LaneRenderer, single: SingleRenderer };
