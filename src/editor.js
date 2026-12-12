@@ -208,7 +208,7 @@ function playDraft(g, buf) {
   stop();
   window.__bopkit = { def: g.def, chart: { ...g.chart, audio: undefined }, hooks: g.hooks, audio: buf };
   const f = document.createElement('iframe'), b = document.createElement('button');
-  f.id = 'tf'; f.src = 'index.html?draft=1'; b.id = 'x'; b.textContent = 'Close';
+  f.id = 'tf'; f.src = 'play.html?draft=1'; b.id = 'x'; b.textContent = 'Close';
   b.onclick = () => { f.remove(); b.remove(); };
   document.body.append(f, b);
 }
