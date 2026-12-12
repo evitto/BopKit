@@ -1,0 +1,20 @@
+{
+  "name": "Demo",
+  "mode": "lanes",
+  "lanes": [
+    { "key": "D", "color": "#e66" },
+    { "key": "F", "color": "#6e6" },
+    { "key": "J", "color": "#66e" },
+    { "key": "K", "color": "#ee6" }
+  ],
+  "scroll": "down",
+  "speed": 1,
+  "judgments": [
+    { "name": "perfect", "ms": 35, "score": 300 },
+    { "name": "good", "ms": 90, "score": 100 },
+    { "name": "miss", "ms": 150, "score": 0 }
+  ],
+  "rules": { "lives": 10, "comboBonus": true },
+  "theme": { "bg": "#111", "fg": "#eee" },
+  "chart": "chart.json"
+}

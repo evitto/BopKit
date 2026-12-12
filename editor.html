@@ -8,36 +8,45 @@
   body{display:flex;flex-direction:column}
   header{display:flex;gap:.4rem;align-items:center;padding:.5rem .75rem;border-bottom:1px solid #333;flex-wrap:wrap}
   header .sp{flex:1}
-  nav{display:flex;gap:.25rem}
   button,select,input,textarea{font:inherit;color:inherit;background:#222;border:1px solid #3a3a3a;border-radius:4px;padding:.3rem .55rem}
   button{cursor:pointer} button:hover{background:#2c2c2c}
-  nav button.on{background:#eee;color:#111;border-color:#eee}
+  input:disabled{opacity:.5}
   input[type=color]{padding:0;width:2.2rem;height:1.7rem}
   input[type=number]{width:5.5rem}
-  #main{flex:1;min-height:0;overflow:auto;padding:.75rem}
-  .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.6rem;margin-bottom:1rem}
-  .form label{display:flex;flex-direction:column;gap:.2rem;opacity:.9}
+  #shell{flex:1;min-height:0;display:grid;grid-template-columns:180px 1fr 270px}
+  #assets,#insp,#main{overflow:auto;padding:.75rem;min-height:0}
+  #assets{border-right:1px solid #333;display:flex;flex-direction:column;align-items:flex-start;gap:.3rem}
+  #insp{border-left:1px solid #333}
+  #insp .form{grid-template-columns:1fr}
+  .form{display:grid;gap:.6rem;margin-bottom:1rem}
+  .form label{display:flex;flex-direction:column;gap:.2rem}
   table{border-collapse:collapse;margin-bottom:1rem}
   td,th{padding:.2rem .4rem;text-align:left;font-weight:normal}
-  th{opacity:.5}
+  th,.dim{opacity:.55}
+  p.dim{margin:.6rem 0 .2rem}
   #code{width:100%;height:100%;min-height:60vh;font:13px ui-monospace,monospace;resize:none}
   .bar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.5rem}
   .chart{display:flex;flex-direction:column;height:100%}
   #cv{flex:1;min-height:0;width:100%;background:#111;border-radius:4px;touch-action:none}
-  #tf{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9;background:#111}
-  #x{position:fixed;top:.5rem;right:.5rem;z-index:10}
-  .dim{opacity:.55}
+  #tf{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:30;background:#111}
+  #x{position:fixed;top:.5rem;right:.5rem;z-index:31}
+  #start{position:fixed;inset:0;background:#151515;z-index:20;overflow:auto;padding:1.5rem}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:.75rem;margin-bottom:1.5rem}
+  .card{border:1px solid #3a3a3a;border-radius:6px;padding:.8rem;display:flex;flex-direction:column;gap:.4rem}
+  .card .bar{margin:.3rem 0 0}
+  .card.soon{opacity:.4}
+  @media(max-width:800px){#shell{grid-template-columns:1fr;overflow:auto}#main{min-height:70vh}}
 </style>
 <header>
   <b>BopKit</b>
-  <nav><button data-t="game">Game</button><button data-t="chart">Chart</button><button data-t="code">Code</button></nav>
+  <input id="pname" placeholder="Project name">
+  <button id="save">Save</button><button id="undo">Undo</button><button id="redo">Redo</button>
   <span class="sp"></span>
-  <button id="test">Test</button>
-  <button id="demo">Open demo</button>
+  <button id="test">Play</button>
   <button id="imp">Import</button>
   <button id="exp">Export</button>
-  <button id="new">New</button>
+  <button id="proj">Projects</button>
   <input id="file" type="file" multiple accept=".json,.js,audio/*" hidden>
 </header>
-<div id="main"></div>
+<div id="shell"><div id="assets"></div><div id="main"></div><div id="insp"></div></div>
 <script type="module" src="src/editor.js"></script>
