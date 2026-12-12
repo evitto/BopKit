@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BopKit Editor</title>
+<style>
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:#151515;color:#eee;font:14px system-ui,sans-serif}
+  body{display:flex;flex-direction:column}
+  header{display:flex;gap:.4rem;align-items:center;padding:.5rem .75rem;border-bottom:1px solid #333;flex-wrap:wrap}
+  header .sp{flex:1}
+  nav{display:flex;gap:.25rem}
+  button,select,input,textarea{font:inherit;color:inherit;background:#222;border:1px solid #3a3a3a;border-radius:4px;padding:.3rem .55rem}
+  button{cursor:pointer} button:hover{background:#2c2c2c}
+  nav button.on{background:#eee;color:#111;border-color:#eee}
+  input[type=color]{padding:0;width:2.2rem;height:1.7rem}
+  input[type=number]{width:5.5rem}
+  #main{flex:1;min-height:0;overflow:auto;padding:.75rem}
+  .form{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:.6rem;margin-bottom:1rem}
+  .form label{display:flex;flex-direction:column;gap:.2rem;opacity:.9}
+  table{border-collapse:collapse;margin-bottom:1rem}
+  td,th{padding:.2rem .4rem;text-align:left;font-weight:normal}
+  th{opacity:.5}
+  #code{width:100%;height:100%;min-height:60vh;font:13px ui-monospace,monospace;resize:none}
+  .bar{display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;margin-bottom:.5rem}
+  .chart{display:flex;flex-direction:column;height:100%}
+  #cv{flex:1;min-height:0;width:100%;background:#111;border-radius:4px;touch-action:none}
+  #tf{position:fixed;inset:0;width:100%;height:100%;border:0;z-index:9;background:#111}
+  #x{position:fixed;top:.5rem;right:.5rem;z-index:10}
+  .dim{opacity:.55}
+</style>
+<header>
+  <b>BopKit</b>
+  <nav><button data-t="game">Game</button><button data-t="chart">Chart</button><button data-t="code">Code</button></nav>
+  <span class="sp"></span>
+  <button id="test">Test</button>
+  <button id="demo">Open demo</button>
+  <button id="imp">Import</button>
+  <button id="exp">Export</button>
+  <button id="new">New</button>
+  <input id="file" type="file" multiple accept=".json,.js,audio/*" hidden>
+</header>
+<div id="main"></div>
+<script type="module" src="src/editor.js"></script>
