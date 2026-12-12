@@ -14,6 +14,7 @@ export class Clock {
     const buf = await (await fetch(url)).arrayBuffer();
     this.buffer = await this.ctx.decodeAudioData(buf);
   }
+  async loadAudioData(ab) { this.buffer = await this.ctx.decodeAudioData(ab); }
   start(leadIn, { bpm, offset, beats }) {
     const c = this.ctx;
     this.startAt = c.currentTime + leadIn;

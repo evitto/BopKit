@@ -6,14 +6,29 @@ import { modes } from './render.js';
 
 const name = new URLSearchParams(location.search).get('game') || 'demo';
 const base = `games/${name}/`;
+const draft = new URLSearchParams(location.search).has('draft') ? parent.__bopkit : null;
 const canvas = document.getElementById('c');
 const ui = document.getElementById('ui');
 const show = html => { ui.innerHTML = html; };
 
-const def = await (await fetch(base + 'game.json')).json();
-const chartData = await (await fetch(base + def.chart)).json();
+async function getJSON(url) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r.json();
+}
+let def, chartData;
+try {
+  def = draft ? draft.def : await getJSON(base + 'game.json');
+  chartData = draft ? draft.chart : await getJSON(base + def.chart);
+} catch (err) {
+  show(`<h1>Failed</h1><p>Could not load ${err.message}</p>`);
+  throw err;
+}
 let hooks = {};
-try { hooks = (await import(new URL(base + 'hooks.js', location.href).href)).default || {}; } catch {}
+try {
+  const url = draft ? (draft.hooks.trim() ? URL.createObjectURL(new Blob([draft.hooks], { type: 'text/javascript' })) : null) : new URL(base + 'hooks.js', location.href).href;
+  if (url) hooks = (await import(url)).default || {};
+} catch (err) { console.warn('hooks failed', err); }
 
 const clock = new Clock();
 const renderer = new modes[def.mode || 'lanes'](canvas, def);
@@ -30,7 +45,8 @@ async function start() {
   input.reset();
   await clock.init();
   chart = parseChart(chartData, def.lanes.length);
-  if (chart.audio && !clock.buffer) await clock.loadAudio(base + chart.audio);
+  if (draft) { if (draft.audio && !clock.buffer) await clock.loadAudioData(draft.audio.slice(0)); }
+  else if (chart.audio && !clock.buffer) await clock.loadAudio(base + chart.audio);
   judge = new Judge(chart.notes, def, hooks);
   lastBeat = -1;
   clock.start(2, chart);
